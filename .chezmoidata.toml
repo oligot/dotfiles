@@ -1,0 +1,5 @@
+# Company-specific values stay out of git: these defaults are empty, a work
+# machine overrides them under [data.work] in ~/.config/chezmoi/chezmoi.toml.
+[work]
+claudeAllow = [] # extra Claude Code permissions.allow entries
+claudeLocalPlugins = [] # Claude Code plugins loaded from ~/src/<name>
