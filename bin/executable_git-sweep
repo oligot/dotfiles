@@ -1,0 +1,11 @@
+#!/bin/sh
+# git-sweep [-n]: delete local branches merged into origin/main, and their clean worktrees.
+# -n = dry run. Dirty worktrees are refused by git and their branch is kept.
+[ "$1" = -n ] && dry=echo
+current=$(git branch --show-current)
+git for-each-ref refs/heads --merged origin/main --format='%(refname:short) %(worktreepath)' |
+while read -r branch wt; do
+  case $branch in main|"$current") continue ;; esac
+  if [ -n "$wt" ]; then $dry git worktree remove "$wt" || continue; fi
+  $dry git branch -d "$branch"
+done
