@@ -42,6 +42,10 @@ sg -p 'OLD_PATTERN' -r 'NEW_PATTERN' -l LANG --interactive
 
 For creating a git worktree, always use the `user-skills:create-worktree` skill. Never use `superpowers:using-git-worktrees` (it is disabled via `skillOverrides` in settings.json).
 
+# Pull requests
+
+To open a pull/merge request, always use the `user-skills:pr-description` skill, including option "Push and create a Pull Request" in `superpowers:finishing-a-development-branch`.
+
 # Implementation plans
 
 Every plan written to `docs/superpowers/plans/` includes an `## Execution Model`
@@ -58,3 +62,7 @@ section right after the header, before the tasks. It has:
 
 Update the Status column and the Progress line as tasks complete. Never commit
 spec or plan files.
+
+# Local repositories
+
+All repos are cloned under `~/src/<repo>/`; worktree-style checkouts use `~/src/<repo>/main` (e.g. `~/src/dotfiles/main`). Look there before asking where a repo lives.
