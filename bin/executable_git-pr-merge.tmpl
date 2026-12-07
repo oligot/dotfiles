@@ -1,0 +1,12 @@
+#!/bin/sh
+# git-pr-merge [args]: merge the current branch's PR/MR with the CLI of origin's host.
+# Extra args are passed through (e.g. a PR number).
+url=$(git remote get-url origin) || exit
+case $url in{{ with .work.bitbucketMergeCmd }}
+  *bitbucket*) exec {{ . }} "$@" ;;{{ end }}
+  *gitlab*{{ range .work.gitlabHosts }}|*{{ . }}*{{ end }})
+               exec glab mr merge --auto-merge --rebase --yes "$@" ;;
+  *github*)    exec gh pr merge --auto --rebase "$@" ;;
+  # ponytail: matches on the hostname; a self-hosted GitLab named otherwise goes in work.gitlabHosts; Bitbucket needs work.bitbucketMergeCmd (.chezmoidata.toml)
+  *) echo "git-pr-merge: unknown host: $url" >&2; exit 1 ;;
+esac

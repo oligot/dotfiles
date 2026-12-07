@@ -3,3 +3,5 @@
 [work]
 claudeAllow = [] # extra Claude Code permissions.allow entries
 claudeLocalPlugins = [] # Claude Code plugins loaded from ~/src/<name>
+gitlabHosts = [] # self-hosted GitLab hostnames, for git-pr-merge
+bitbucketMergeCmd = "" # command that merges a Bitbucket PR, for git-pr-merge
