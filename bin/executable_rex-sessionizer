@@ -28,7 +28,12 @@ if [[ -z $sid ]]; then
     sid=$(rex session new "$label" --cwd "$selected" --json | jq -r '.session_id')
     # First window gets the windowizer layout, with claude bottom right.
     first=$(rex window ls -s "$sid" --json | jq -r '.windows[0].window_id')
-    REX_SESSION=$sid rex-windowizer "$selected" claude
+    # Offer the resume picker when the project has past conversations
+    # (esc leaves it, then plain `claude` starts a fresh one).
+    # ponytail: relies on Claude Code's transcript layout, ~/.claude/projects/<cwd with non-alphanumerics as ->/*.jsonl
+    claude=claude
+    compgen -G "$HOME/.claude/projects/${selected//[^a-zA-Z0-9]/-}/*.jsonl" >/dev/null && claude='claude --resume'
+    REX_SESSION=$sid rex-windowizer "$selected" "$claude"
     rex window close -s "$sid" "$first"
 fi
 
