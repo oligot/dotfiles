@@ -61,7 +61,7 @@ fi
 
 # Environment variables
 #
-export PATH="$N_PREFIX/bin:$HOME/bin:/usr/local/bin:$GOPATH/bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.fzf/bin:$PATH"
+export PATH="$N_PREFIX/bin:$HOME/bin:/usr/local/bin:$HOME/go/bin:$HOME/.local/bin:$HOME/.cargo/bin:$HOME/.fzf/bin:$PATH"
 export N_PREFIX="$HOME/n"
 export GOPATH="$HOME/go"
 # export GOROOT="$HOME/.go"
@@ -150,6 +150,7 @@ alias sudo='sudo '
 alias t='tmux-sessionizer'
 alias v='nvim'
 alias w='fzf-git-worktree'
+alias gam="$HOME/bin/gam7/gam"
 alias yupi='yarn upgrade-interactive --latest'
 
 # Global aliases -- These do not have to be
