@@ -87,3 +87,5 @@
     autoupdate = true
 [core]
     excludesfile = ~/.gitignore
+[url "git@ssh.bitbucket.org:"]
+	insteadOf = git@bitbucket.org:
