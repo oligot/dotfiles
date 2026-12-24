@@ -67,23 +67,55 @@ rex.set("resume.trust", {
 require("copy_mode")
 rex.bind("cmd+shift+y", "copy_mode")
 
--- Project picker (tmux-sessionizer) in a small centered float. cmd+shift+t:
--- unshifted key for AZERTY. fzf picks a ~/src project, rex-sessionizer opens
--- or switches to its session, the float closes when the script exits.
+-- Pickers run in a small centered float that closes when the script exits.
+-- No interactive zsh: .zshrc costs over a second per float. The scripts only
+-- need these directories (rex, fzf, jq via mise, zoxide) ahead of the PATH.
+local home = os.getenv("HOME")
+local picker_path = table.concat({
+  home .. "/bin",
+  home .. "/.local/share/mise/shims",
+  "/opt/homebrew/bin",
+  home .. "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS",
+}, ":")
+local function picker(script, bounds)
+  return function()
+    return rex.session.new_layer{
+      bounds = bounds,
+      focus = true,
+      layout = rex.layout.block{
+        flavor = "com.superlogical.terminal.shell",
+        options = { command = { "/bin/sh", "-c", 'PATH="$1:$PATH" exec "$2"', "sh", picker_path, script } },
+      },
+    }
+  end
+end
+
+-- Project picker (tmux-sessionizer). cmd+shift+t: unshifted key for AZERTY.
+-- fzf picks a ~/src project, rex-sessionizer opens or switches to its session.
 rex.action{
   name = "sessionizer",
   title = "Open Project",
   description = "Pick a project under ~/src and open or switch to its session.",
-  run = function()
-    return rex.session.new_layer{
-      bounds = { 0.2, 0.25, 0.6, 0.5 },
-      focus = true,
-      layout = rex.layout.block{
-        flavor = "com.superlogical.terminal.shell",
-        -- Interactive zsh so .zshrc sets PATH (rex, fzf, jq via mise, zoxide).
-        options = { command = { "/bin/zsh", "-ic", "rex-sessionizer" } },
-      },
-    }
-  end,
+  run = picker("rex-sessionizer", { 0.2, 0.25, 0.6, 0.5 }),
 }
 rex.bind("cmd+shift+t", "sessionizer")
+
+-- Agent picker: lists every pane reporting a program status (Claude Code),
+-- waiting ones first, with a preview. Enter jumps to the pane.
+rex.action{
+  name = "agents",
+  title = "Go to Agent",
+  description = "Pick a running agent across all sessions and jump to its pane.",
+  run = picker("rex-agents", { 0.1, 0.1, 0.8, 0.8 }),
+}
+rex.bind("cmd+shift+a", "agents")
+
+-- Close the worktree of the current tab: closes the tab and, once its PR is
+-- merged and its plans are done, removes the worktree and the branch too.
+rex.action{
+  name = "close_worktree",
+  title = "Close Worktree",
+  description = "Close this tab; if its branch is merged, remove the worktree and the branch.",
+  run = picker("rex-close-worktree", { 0.2, 0.35, 0.6, 0.3 }),
+}
+rex.bind("cmd+shift+w", "close_worktree")

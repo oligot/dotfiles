@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Close the worktree of the active Rex tab. Run from a float in that tab.
+# PR not merged: close the tab only. PR merged: also pull main, remove the
+# worktree (with its untracked docs/superpowers files) and delete the branch,
+# unless a plan still has open tasks or other files are uncommitted.
+# Anything refused is explained and the float waits for a key.
+
+fail() {
+    printf '%s\n' "$@" >&2
+    read -n1 -rs -p 'Nothing was closed. Press any key.'
+    exit 1
+}
+
+view=$(rex session inspect --json) || fail "cannot read the Rex session"
+wid=$(jq -r '.active_window_id' <<<"$view")
+
+# The worktree is where the tab's panes are running.
+wt=
+for b in $(jq -r --arg w "$wid" '.windows[] | select(.window_id == $w) | .layers[] | select(.kind == "tiled") | .blocks[].block_id' <<<"$view"); do
+    dir=$(rex block call -b "$b" process | jq -r '.foreground.cwd // empty')
+    [[ -n $dir ]] && wt=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) && break
+done
+[[ -n $wt ]] || fail "no pane of this tab is in a git worktree"
+
+branch=$(git -C "$wt" branch --show-current)
+main=$(git -C "$wt" for-each-ref --format='%(worktreepath)' refs/heads/main)
+[[ -n $main ]] || fail "no worktree has main checked out"
+[[ -n $branch && $wt != "$main" ]] || fail "this tab is the main worktree"
+
+close_tab() {
+    mainwid=$(jq -r --arg l "$(basename "$main" | tr ./ __)" '.windows[] | select(.label == $l) | .window_id' <<<"$view")
+    [[ -n $mainwid ]] && rex window focus "$mainwid"
+    rex window close "$wid"   # also ends this float
+}
+
+git -C "$wt" fetch --quiet origin || fail "git fetch failed"
+
+# Merged = every commit has an equivalent patch in origin/main, which also
+# holds after a rebase-merge rewrote the hashes.
+# ponytail: a squash merge is not recognised, ask the host's CLI if that is ever needed.
+# A branch that never got a commit (reflog = its creation only) is not merged.
+if git -C "$wt" cherry origin/main "$branch" | grep -q '^+' ||
+   [[ $(git -C "$wt" reflog show "$branch" | wc -l) -le 1 ]]; then
+    close_tab
+    exit
+fi
+
+open=$(grep -rn '^|.*⬜' "$wt/docs/superpowers/plans" 2>/dev/null)
+[[ -z $open ]] || fail "$branch is merged but a plan has open tasks:" "$open"
+
+dirty=$(git -C "$wt" status --porcelain --untracked-files=all | grep -v '^?? docs/superpowers/')
+[[ -z $dirty ]] || fail "$branch is merged but has uncommitted files:" "$dirty"
+
+# The checks above are what make --force and -D safe here.
+git -C "$main" pull --quiet --ff-only || fail "cannot fast-forward main"
+git -C "$main" worktree remove --force "$wt" || fail "cannot remove $wt"
+git -C "$main" branch -D "$branch" || fail "cannot delete branch $branch"
+close_tab

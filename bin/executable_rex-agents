@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Agent picker: fzf over every pane whose program reports a status (OSC 7501,
+# e.g. Claude Code), the ones waiting for you first, with a live preview of the
+# pane. Enter jumps to it, ctrl-r refreshes. Answer a prompt without leaving:
+# ctrl-y sends Enter (accept), ctrl-x sends Escape, alt-1..3 pick an option.
+# Lines are: session_id <TAB> block_id <TAB> state <TAB> session/tab <TAB> message
+
+list() {
+    rex session ls --json | jq -r '.sessions[] | [.session_id, .label] | @tsv' |
+    while IFS=$'\t' read -r sid session; do
+        rex session inspect "$sid" --json |
+        jq -r '.windows[] | .label as $w | .layers[].blocks[]? | [.block_id, $w] | @tsv' |
+        while IFS=$'\t' read -r bid tab; do
+            # Blocks that are not terminals have no program_status: skipped.
+            rex block call -s "$sid" -b "$bid" program_status 2>/dev/null |
+            jq -r --arg sid "$sid" --arg bid "$bid" --arg where "$session/$tab" \
+                '.records[0] // empty | [$sid, $bid, .state, $where, (.msg // "" | gsub("[\t\n]"; " "))] | @tsv'
+        done
+    done | awk -F'\t' '{ print ($3 == "working" ? 1 : 0) "\t" $0 }' | sort -s -k1,1n | cut -f2-
+}
+
+if [[ $1 == list ]]; then
+    list
+    exit
+fi
+
+selected=$(list | fzf --delimiter '\t' --with-nth 3.. --tabstop 12 \
+    --preview 'rex capture -s {1} -b {2} --trim | tail -n "$FZF_PREVIEW_LINES"' \
+    --preview-window 'up,75%' \
+    --header 'enter: go · ctrl-y: send Enter · ctrl-x: send Esc · alt-1/2/3: send digit · ctrl-r: refresh' \
+    --bind "ctrl-r:reload($0 list)" \
+    --bind 'ctrl-y:execute-silent(rex send-key -s {1} -b {2} enter; sleep 0.3)+refresh-preview' \
+    --bind 'ctrl-x:execute-silent(rex send-key -s {1} -b {2} escape; sleep 0.3)+refresh-preview' \
+    --bind 'alt-1:execute-silent(rex send -s {1} -b {2} 1; sleep 0.3)+refresh-preview' \
+    --bind 'alt-2:execute-silent(rex send -s {1} -b {2} 2; sleep 0.3)+refresh-preview' \
+    --bind 'alt-3:execute-silent(rex send -s {1} -b {2} 3; sleep 0.3)+refresh-preview')
+[[ -z $selected ]] && exit 0
+IFS=$'\t' read -r sid bid _ <<<"$selected"
+
+# Switch the app to the session (needs Settings → Rex Server → Remote Control),
+# then focus the pane, which also activates its tab.
+app=$(rex client ls --json | jq -r '.clients[] | select(.info.kind == "app") | .client_id' | head -1)
+[[ -n $app ]] && rex api call client.perform \
+    "{\"client_id\":\"$app\",\"action\":\"session.select\",\"args\":{\"session_id\":\"$sid\"},\"origin\":\"cli\"}" >/dev/null
+rex api call session.focus_block "{\"session_id\":\"$sid\",\"block_id\":\"$bid\"}" >/dev/null
