@@ -52,6 +52,15 @@ for i = 1, 9 do
   rex.bind("cmd+[Digit" .. i .. "]", function() return goto_session(i) end)
 end
 
+-- Program Resume (OSC 7577): trust nvim-osc7577's resume command, `nvim -S <session file>`.
+local state = os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")
+rex.set("resume.trust", {
+  nvim = {
+    command = { "nvim", "-S", rex.match.under(state .. "/nvim/osc7577") },
+    flags = { ["-S"] = { "drop", values = 1 } },
+  },
+})
+
 -- Keyboard copy mode (tmux prefix+[) until Rex ships a native one:
 -- opens the pane text in nvim, y copies to the clipboard and closes, q quits.
 -- cmd+shift+y: unshifted key so it works on AZERTY (see the Digit note above).
