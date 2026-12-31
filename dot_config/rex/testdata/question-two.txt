@@ -1,0 +1,13 @@
+─────────────────────────────────────────────────
+  Ask  Colour   Size   Submit
+
+  Which colour?
+  ❯ 1. Red
+       Warm and bold.
+    2. Green
+       Calm and natural.
+    3. Blue
+       Cool and steady.
+    4. Type something else
+
+  enter to select · esc to cancel

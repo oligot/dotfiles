@@ -100,14 +100,67 @@ rex.action{
 }
 rex.bind("cmd+shift+t", "sessionizer")
 
--- Agent picker: lists every pane reporting a program status (Claude Code),
--- waiting ones first, with a preview. Enter jumps to the pane.
-rex.action{
-  name = "agents",
-  title = "Go to Agent",
-  description = "Pick a running agent across all sessions and jump to its pane.",
-  run = picker("rex-agents", { 0.1, 0.1, 0.8, 0.8 }),
-}
+-- Agents: cmd+shift+a toggles our own block (agents_block.lua), a live list of
+-- the running agents. Blocks need Rex Server 1.1; on 1.0 the key opens the fzf
+-- picker instead. On 1.1 the picker stays on cmd+shift+e (unshifted key for
+-- AZERTY) as the fallback until the block has proven itself.
+local agents_bounds = { 0.1, 0.1, 0.8, 0.8 }
+local agents_picker = picker("rex-agents", agents_bounds)
+if rex.plugin then
+  package.path = package.path .. ";" .. home .. "/.config/rex/?.lua"
+  local loaded, err = pcall(rex.plugin, { name = "dotfiles.agents", module = "agents_block" })
+  if not loaded then
+    rex.log("warn", "agents block not loaded: " .. tostring(err))
+  end
+
+  local flavor = "dotfiles.agents.board"
+  local function open_layer()
+    local view = rex.session.view({})
+    for _, w in ipairs(view and view.windows or {}) do
+      if w.window_id == view.active_window_id then
+        for _, layer in ipairs(w.layers or {}) do
+          for _, block in ipairs(layer.kind ~= "tiled" and layer.blocks or {}) do
+            if block.flavor == flavor then return layer.layer_id end
+          end
+        end
+      end
+    end
+  end
+  rex.action{
+    name = "agents",
+    title = "Agents",
+    description = "Show or hide the live list of running agents.",
+    run = function()
+      if not loaded then return agents_picker() end
+      local layer_id = open_layer()
+      if layer_id then return rex.session.close_layer{ layer_id = layer_id } end
+      local layer, open_err = rex.session.new_layer{
+        bounds = agents_bounds,
+        focus = true,
+        layout = { block = { flavor = flavor, label = "agents", options = { float = true } } },
+      }
+      if layer then return layer end
+      -- rex.plugin does not raise when the module is missing or broken, so a
+      -- block that cannot open only shows up here.
+      rex.log("warn", "agents block not opened: " .. tostring(open_err))
+      return agents_picker()
+    end,
+  }
+  rex.action{
+    name = "agents_picker",
+    title = "Go to Agent (picker)",
+    description = "Pick a running agent across all sessions and jump to its pane.",
+    run = agents_picker,
+  }
+  rex.bind("cmd+shift+e", "agents_picker")
+else
+  rex.action{
+    name = "agents",
+    title = "Go to Agent",
+    description = "Pick a running agent across all sessions and jump to its pane.",
+    run = agents_picker,
+  }
+end
 rex.bind("cmd+shift+a", "agents")
 
 -- Close the worktree of the current tab: closes the tab and, once its PR is

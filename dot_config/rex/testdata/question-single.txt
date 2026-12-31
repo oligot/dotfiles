@@ -1,0 +1,13 @@
+─────────────────────────────────────────────────
+  Ask · Fruit
+
+  Which fruit do you prefer?
+  ❯ 1. Apple
+       Crisp and mildly sweet.
+    2. Banana
+       Soft, sweet and easy to peel.
+    3. Cherry
+       Small, juicy and a bit tart.
+    4. Type something else
+
+  enter to select · esc to cancel

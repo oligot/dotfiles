@@ -1,0 +1,14 @@
+─────────────────────────────────────────────────
+  Ask · Toppings
+
+  Which toppings do you want?
+  ❯ 1. [ ] Cheese
+           Melted and savory.
+    2. [ ] Mushroom
+           Earthy and tender.
+    3. [ ] Olive
+           Salty and briny.
+    4. [ ] Type something else
+       Submit
+
+  space to toggle · esc to cancel

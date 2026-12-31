@@ -1,3 +1,6 @@
 stylua.toml
 readme.md
 docs
+.config/rex/agents_core_test.lua
+.config/rex/agents_block_test.lua
+.config/rex/testdata

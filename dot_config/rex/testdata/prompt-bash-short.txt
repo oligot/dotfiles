@@ -1,0 +1,26 @@
+⏺ It printed hello.
+
+✻ Brewed for 7s · done 9:45 AM
+
+❯ Run exactly this shell command with the Bash tool and nothing
+  else: python3 -c "print(6*7)"
+
+⏺ Printing 6 times 7 with Python
+  ⎿  $ python3 -c "print(6*7)"
+
+───────────────────────────────────────────────────────────────────
+ Bash command
+ Print 6 times 7 with Python
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ python3 -c "print(6*7)"
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and don’t ask again for: python3 *
+   3. Yes, and switch to auto mode · auto mode handles these
+      prompts for you
+   4. No
+
+ tab to amend · esc to cancel
